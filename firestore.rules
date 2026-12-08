@@ -1,0 +1,63 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Le Petit Can v2 — reglas estrictas (corrección del hallazgo v1:
+    // "allow read, write: if true" dejaba TODA la base abierta).
+
+    function autenticado() { return request.auth != null; }
+    function rol() {
+      return request.auth.token.rol; // custom claim: administrador|propietario|empleado
+    }
+    function esStaff() { return autenticado() && rol() in ['administrador', 'propietario', 'empleado']; }
+    function esGestion() { return autenticado() && rol() in ['administrador', 'propietario']; }
+
+    // Citas: staff lee; escritura solo gestión. El cliente NUNCA toca la colección directa:
+    // las reservas públicas pasan por una función Cloud (reservaSolicitud) que valida.
+    match /citas/{citaId} {
+      allow read: if esStaff();
+      allow create, update: if esGestion()
+        && request.resource.data.keys().hasAll(['fecha', 'inicio', 'mascotaId', 'servicioId', 'estado'])
+        && request.resource.data.estado in ['programada','confirmada','en-curso','completada','pendiente-confirmar','cancelada','ausente'];
+      allow delete: if esGestion();
+    }
+
+    // Clientes y mascotas contienen datos personales (RGPD): solo staff.
+    match /duenos/{duenoId} {
+      allow read, write: if esStaff();
+    }
+    match /mascotas/{mascotaId} {
+      allow read, write: if esStaff();
+    }
+
+    // Configuración del negocio: solo gestión modifica.
+    match /servicios/{servicioId} {
+      allow read: if esStaff();
+      allow write: if esGestion();
+    }
+    match /suplementos/{id} {
+      allow read: if esStaff();
+      allow write: if esGestion();
+    }
+    match /trabajadores/{id} {
+      allow read: if esStaff();
+      allow write: if esGestion();
+    }
+    match /bloqueos/{id} {
+      allow read: if esStaff();
+      allow write: if esStaff();
+    }
+
+    // Solicitudes de reserva públicas (escritura mínima, lectura solo staff).
+    match /reserva_solicitudes/{id} {
+      allow create: if request.resource.data.keys().hasOnly(['nombre','telefono','mascota','fecha','hueco','creado'])
+        && request.resource.data.creado == request.time;
+      allow read, delete: if esStaff();
+    }
+
+    // Todo lo demás: denegado por defecto.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
