@@ -9,6 +9,13 @@ export default defineConfig({
     rollupOptions: {
       // Widget de reserva embebible como entrada independiente del panel
       input: { index: "index.html", reserva: "reserva.html" },
+      output: {
+        manualChunks: {
+          three: ["three"],
+          gsap: ["gsap"],
+          react: ["react", "react-dom"],
+        },
+      },
     },
   },
 });

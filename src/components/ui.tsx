@@ -1,4 +1,5 @@
 import type { EstadoCita } from "../types";
+import type { CSSProperties, ReactNode } from "react";
 
 // [EN] Shared UI primitives. Small, typed, no external UI kit — tokens do the work.
 
@@ -33,9 +34,23 @@ export function Badge({ children, className = "" }: { children: React.ReactNode;
   );
 }
 
-export function Card({ children, className = "" }: { children: React.ReactNode; className?: string }) {
+export function Card({
+  children,
+  className = "",
+  "data-anim": dataAnim,
+  style,
+}: {
+  children: ReactNode;
+  className?: string;
+  "data-anim"?: boolean | string;
+  style?: CSSProperties;
+}) {
   return (
-    <div className={`rounded-[var(--radius)] border border-line bg-surface ${className}`} style={{ boxShadow: "var(--shadow)" }}>
+    <div
+      data-anim={dataAnim}
+      className={`relative rounded-[var(--radius)] border border-line bg-surface ${className}`}
+      style={{ boxShadow: "var(--shadow)", ...style }}
+    >
       {children}
     </div>
   );

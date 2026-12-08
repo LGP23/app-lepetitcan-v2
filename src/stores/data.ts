@@ -1,8 +1,8 @@
 import { create } from "zustand";
-import type { Bloqueo, Cita, Dueno, Mascota, Servicio, Suplemento, Trabajador } from "../types";
+import type { Bloqueo, Cita, Dueno, Mascota, Servicio, Suplemento, Trabajador, Visita } from "../types";
 import {
   DEMO_BLOQUEOS, DEMO_CITAS, DEMO_DUENOS, DEMO_MASCOTAS,
-  DEMO_SERVICIOS, DEMO_SUPLEMENTOS, DEMO_TRABAJADORES,
+  DEMO_SERVICIOS, DEMO_SUPLEMENTOS, DEMO_TRABAJADORES, generarDemoVisitas,
 } from "../services/demo";
 
 // [EN] Zustand store with persistence adapter interface. v2.1: LocalAdapter
@@ -17,6 +17,7 @@ export interface EstadoData {
   suplementos: Suplemento[];
   citas: Cita[];
   bloqueos: Bloqueo[];
+  visitas: Visita[];
   crearCita: (c: Omit<Cita, "id">) => void;
   cambiarEstado: (id: string, estado: Cita["estado"]) => void;
   anularCita: (id: string) => void;
@@ -29,6 +30,7 @@ const KEY = "lpc-v2-data";
 interface Snapshot {
   duenos: Dueno[]; mascotas: Mascota[]; trabajadores: Trabajador[];
   servicios: Servicio[]; suplementos: Suplemento[]; citas: Cita[]; bloqueos: Bloqueo[];
+  visitas: Visita[];
 }
 
 function cargar(): Snapshot | null {
@@ -51,10 +53,11 @@ function guardar(s: Snapshot): void {
 const demo: Snapshot = {
   duenos: DEMO_DUENOS, mascotas: DEMO_MASCOTAS, trabajadores: DEMO_TRABAJADORES,
   servicios: DEMO_SERVICIOS, suplementos: DEMO_SUPLEMENTOS,
-  citas: DEMO_CITAS, bloqueos: DEMO_BLOQUEOS,
+  citas: DEMO_CITAS, bloqueos: DEMO_BLOQUEOS, visitas: generarDemoVisitas(),
 };
 
 const inicial = cargar() ?? demo;
+if (!inicial.visitas) inicial.visitas = demo.visitas; // migración de snapshots antiguos
 
 export const useData = create<EstadoData>((set, get) => ({
   ...inicial,

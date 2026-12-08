@@ -93,9 +93,12 @@ export interface Bloqueo {
 
 export interface Visita {
   id: string;
+  mascotaId: string;
   fecha: string;
   servicioNombre: string;
   importe: number;
   trabajadorNombre?: string;
   notas?: string;
+  /** Resultado de la visita (alimenta el radar no-show). [EN] Visit outcome, feeds the no-show radar. */
+  estado: "completada" | "cancelada" | "ausente";
 }

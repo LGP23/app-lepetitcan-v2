@@ -3,12 +3,11 @@ import { MessageCircle, Phone } from "lucide-react";
 import { useData } from "../../stores/data";
 import { Badge, Card, EmptyState } from "../../components/ui";
 import { riesgoNoShow } from "../../utils/schedule";
-
 // [EN] Clients: owners and their pets as an "atelier dossier" — risk radar,
 // visit history and one-click WhatsApp reminder text (Chatwoot-ready).
 
 export function Clientes() {
-  const { duenos, mascotas } = useData();
+  const { duenos, mascotas, visitas } = useData();
   const [q, setQ] = useState("");
   const [seleccion, setSeleccion] = useState<string | null>(null);
 
@@ -22,7 +21,6 @@ export function Clientes() {
 
   const dueno = duenos.find((d) => d.id === (seleccion ?? filtrados[0]?.id));
   const susMascotas = mascotas.filter((m) => m.duenoId === dueno?.id);
-
   const textoRecordatorio = (mascotaNombre: string | undefined) =>
     `Hola ${dueno?.nombre.split(" ")[0] ?? ""}! 🐾 Recordatorio de la cita de ${mascotaNombre ?? "tu peludo"} en Le Petit Can. ¡Nos vemos pronto!`;
 
@@ -80,8 +78,12 @@ export function Clientes() {
             </Card>
 
             {susMascotas.map((m) => {
-              const historial = (m.nombre === "Kobe" ? [{ estado: "ausente" }, { estado: "cancelada" }] : [{ estado: "completada" }, { estado: "completada" }, { estado: "completada" }]);
+              const historial = visitas.filter((v) => v.mascotaId === m.id);
               const riesgo = riesgoNoShow(historial);
+              const ultimasCompletadas = historial
+                .filter((v) => v.estado === "completada")
+                .slice(-3)
+                .reverse();
               return (
                 <Card key={m.id} className="p-5">
                   <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -106,6 +108,23 @@ export function Clientes() {
                       Copiar
                     </button>
                   </div>
+
+                  {ultimasCompletadas.length > 0 && (
+                    <div className="mt-3 border-t border-line pt-3">
+                      <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-ink-muted">Últimas visitas</p>
+                      <ul className="flex flex-col gap-1 text-xs">
+                        {ultimasCompletadas.map((v) => (
+                          <li key={v.id} className="flex items-center justify-between rounded-lg px-2 py-1 hover:bg-surface-2">
+                            <span>
+                              <strong>{v.fecha}</strong> · {v.servicioNombre}
+                              {v.trabajadorNombre && <span className="text-ink-muted"> · {v.trabajadorNombre}</span>}
+                            </span>
+                            <span className="font-semibold">{v.importe} €</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
                 </Card>
               );
             })}
